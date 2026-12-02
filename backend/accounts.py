@@ -6,7 +6,7 @@ Security rules from the brief:
     sign in or reset the password
   - at most LOGIN_TRIES_PER_MINUTE wrong passwords per address per minute
   - a reset link works once, for 30 minutes; at most RESETS_PER_MINUTE and RESETS_PER_DAY links per address
-  - passwords are stored only as scrypt hashes; the browser reaches the server over HTTPS (server.py)
+  - passwords are stored only as scrypt hashes; the browser reaches the server over HTTPS (README: Start)
   - deleting an account needs the password typed again
 """
 import base64
@@ -302,3 +302,4 @@ def create_staff(email: str, password: str) -> str:
                RETURNING (xmax = 0) AS created""", (email, hash_password(password))).fetchone()
         privacy.record(conn, email, "staff_account_set")
     return "created" if row["created"] else "updated (now staff, with the new password)"
+  
