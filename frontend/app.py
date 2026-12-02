@@ -1,4 +1,5 @@
-"""The support desk web page. Start it with:  python server.py   (HTTPS on https://127.0.0.1:8617)
+"""The support desk web page. Start it over HTTPS from the project folder (the full command is in README.md):
+    python -m streamlit run frontend/app.py --server.sslCertFile .streamlit/certs/cert.pem ...
 
 One sign-in screen for customers and staff (tabs: Log in / Create account / Forgot password). After signing in, the
 account's role decides the screens:
@@ -26,7 +27,7 @@ import sessions                                   # noqa: E402
 import staff_screen                               # noqa: E402
 from words import words                           # noqa: E402
 
-st.set_page_config(page_title="Riverside Gadgets Support", page_icon=":speech_balloon:", layout="wide")
+st.set_page_config(page_title="Riverside Gadgets support", page_icon=":speech_balloon:", layout="wide")
 state = st.session_state
 APP_URL = os.environ.get("APP_URL") or "https://127.0.0.1:8617"
 
@@ -118,7 +119,7 @@ def do_signup() -> None:
         return
     try:
         row_id = accounts.start_signup(state.get("signup_email", ""), state.get("signup_password", ""),
-                                       state.get("signup_confirm", ""), state.language, bool(state.get("signup_ai")))
+                                       state.get("signup_confirm", ""), state.get("language", "en"), bool(state.get("signup_ai")))
     except accounts.AccountExists:
         state.signup_exists = True
     except accounts.AccountError as error:
