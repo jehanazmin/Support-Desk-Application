@@ -3,6 +3,7 @@
    python backend/manage.py new-key          print a new PRIVACY_KEY to paste into .env
    python backend/manage.py setup-db         create the database user, the database and the tables
    python backend/manage.py check-db         check the connection, the tables and the privacy settings
+   python backend/manage.py make-cert        make a self-signed HTTPS certificate in .streamlit/certs/
    python backend/manage.py seed             create the test users below (safe to run again)
    python backend/manage.py remove-seed      delete the test users (do this before real use)
    python backend/manage.py add-staff        create a real staff account (role 'emp'); asks for e-mail and password
@@ -89,6 +90,45 @@ def check_db() -> None:
     print("Ready.")
 
 
+CERTS = db.ROOT / ".streamlit" / "certs"
+
+
+def make_cert() -> None:
+    """A self-signed certificate for 127.0.0.1 and localhost, so passwords never cross the network as plain text."""
+    import datetime
+    import ipaddress
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    cert, key = CERTS / "cert.pem", CERTS / "key.pem"
+    if cert.exists() and key.exists():
+        print(f"The certificate is already there: {cert}")
+        return
+    private = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Support desk (local)")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    certificate = (
+        x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(private.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(minutes=5)).not_valid_after(now + datetime.timedelta(days=397))
+        .add_extension(x509.SubjectAlternativeName([x509.DNSName("localhost"),
+                                                    x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]), critical=False)
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .sign(private, hashes.SHA256()))
+    CERTS.mkdir(parents=True, exist_ok=True)
+    key.write_bytes(private.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                          serialization.NoEncryption()))
+    try:
+        key.chmod(0o600)                           # only you may read the private key
+    except OSError:
+        pass
+    cert.write_bytes(certificate.public_bytes(serialization.Encoding.PEM))
+    print(f"Made a self-signed certificate in {CERTS} (valid 397 days). Never commit key.pem.")
+
+
 def add_staff() -> None:
     email = input("Staff e-mail address: ").strip()
     password = getpass.getpass(f"Staff password, at least {accounts.min_length()} characters (not shown): ")
@@ -173,7 +213,7 @@ PACKAGES = (("streamlit", "Web framework: the pages in frontend/"),
             ("python-dotenv", "Reads .env"),
             ("pydantic", "The triage answer's shape (structured output)"),
             ("pandas", "Dashboard chart data"),
-            ("cryptography", "Makes the local HTTPS certificate (server.py)"),
+            ("cryptography", "Makes the local HTTPS certificate (manage.py make-cert)"),
             ("langfuse", "Optional quality copy of agent steps"))
 
 
@@ -214,7 +254,7 @@ def versions() -> None:
 
 
 if __name__ == "__main__":
-    commands = {"new-key": new_key, "setup-db": setup_db, "check-db": check_db, "seed": seed,
+    commands = {"new-key": new_key, "setup-db": setup_db, "check-db": check_db, "make-cert": make_cert, "seed": seed,
                 "remove-seed": remove_seed, "add-staff": add_staff, "purge": purge, "use-my-address": use_my_address,
                 "use-test-addresses": use_test_addresses, "versions": versions}
     if len(sys.argv) != 2 or sys.argv[1] not in commands:
