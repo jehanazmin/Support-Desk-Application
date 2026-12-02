@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.streamlit/certs/
+.streamlit/secrets.toml
+*.pem
+*.key
+__pycache__/
+*.pyc
+.venv/
+venv/
+evaluation/eval_results/
+.DS_Store
+*.sql.gz
+*.dump
