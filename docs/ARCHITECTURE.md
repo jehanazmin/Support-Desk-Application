@@ -6,7 +6,7 @@ Back to the [README](../README.md).
 
 ```mermaid
 flowchart LR
-    B["Browser<br/>(customer or staff)"] -- "HTTPS + WebSocket<br/>(TLS, server.py)" --> F["Frontend<br/>Streamlit pages<br/>frontend/"]
+    B["Browser<br/>(customer or staff)"] -- "HTTPS + WebSocket<br/>(TLS, self-signed certificate)" --> F["Frontend<br/>Streamlit pages<br/>frontend/"]
     F -- "Python calls<br/>(same process)" --> K["Backend<br/>backend/<br/>accounts, sessions, desk, graph"]
     K -- "SQL (psycopg 3)" --> D[("PostgreSQL<br/>accounts, sessions,<br/>cases, consents, log")]
     K -- "redacted text only<br/>(HTTPS API)" --> M["Model provider<br/>OpenAI gpt-6-luna"]
@@ -15,8 +15,11 @@ flowchart LR
     K -. "optional, redacted" .-> L["Langfuse<br/>quality copy"]
 ```
 
-- The browser talks only to the Streamlit server, over HTTPS (`server.py` starts Streamlit with a certificate).
+- The browser talks only to the Streamlit server, over HTTPS (Streamlit is started with the certificate from `manage.py make-cert`).
   Passwords never cross the network as plain text.
+- Streamlit's settings (HTTPS certificate, no error details or developer menu for visitors) are given on the start
+  command in the README; XSRF protection is on by default. The certificate lives in `.streamlit/certs/`, which is
+  never committed.
 - The frontend and backend run in one Python process: `frontend/app.py` imports the backend modules. The split is
   by responsibility: the frontend draws screens, the backend holds every rule, query and model call.
 - `orders.json` stands in for the shop's order system and `knowledge_base.md` for its help centre.
@@ -25,8 +28,6 @@ flowchart LR
 
 | Path | What it does |
 |---|---|
-| `server.py` | Starts the app over HTTPS; makes a local self-signed certificate the first time |
-| `.streamlit/config.toml` | Streamlit settings: no error details or developer menu for visitors, XSRF protection |
 | `frontend/app.py` | The sign-in page (Log in, Create account, Forgot password link, reset link page) and the role check that decides which pages a browser may open |
 | `frontend/customer_screen.py` | Support chat, My requests, Account and privacy (consent, data download, delete account) |
 | `frontend/staff_screen.py` | Agent work page: Dashboard, Pending approval, All requests |
@@ -45,7 +46,7 @@ flowchart LR
 | `backend/gmail_tool.py` | Sends one e-mail through Gmail |
 | `backend/quality.py` | Optional Langfuse copy of agent steps |
 | `backend/db.py`, `schema.sql` | Database connection and tables |
-| `backend/manage.py` | Setup, seed users, staff account, purge, pinning versions |
+| `backend/manage.py` | Setup, HTTPS certificate, seed users, staff account, purge, pinning versions |
 | `evaluation/` | 20 test questions, the evaluation runner and the report writer |
 
 ## 3. Agent workflow (LangGraph)
