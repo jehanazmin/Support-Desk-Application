@@ -169,11 +169,12 @@ python backend/manage.py seed
 
 ### 7. Start
 
-Run from the project folder. The settings after `app.py` turn on HTTPS with the certificate from step 5, so
-passwords never cross the network as plain text.
+Run from the project folder. The `--server` settings turn on HTTPS with the certificate from step 5, so
+passwords never cross the network as plain text. The `--client` settings hide error details and the developer menu
+from visitors.
 
 ```bash
-python -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8617 --server.sslCertFile .streamlit/certs/cert.pem --server.sslKeyFile .streamlit/certs/key.pem
+python -m streamlit run frontend/app.py --server.address 127.0.0.1 --server.port 8617 --server.sslCertFile .streamlit/certs/cert.pem --server.sslKeyFile .streamlit/certs/key.pem --server.headless true --client.showErrorDetails none --client.toolbarMode minimal --browser.gatherUsageStats false
 ```
 
 Open **https://127.0.0.1:8617**. The browser warns about the certificate once: choose *Advanced* then *Proceed*
